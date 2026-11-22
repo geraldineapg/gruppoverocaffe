@@ -17,8 +17,10 @@ document.querySelectorAll('.quote-check input[data-toggles]').forEach(cb => {
   sync();
 });
 
-/* Paneles de cotización — arma un mensaje con lo que el usuario llenó/marcó y lo manda por WhatsApp y correo a la vez */
+/* Paneles de cotización — arma un mensaje con lo que el usuario llenó/marcó y lo manda por WhatsApp, correo y sistema admin a la vez */
 const WEB3FORMS_ACCESS_KEY = '49cd053b-78fb-47ec-bcf5-bdfdd3549211';
+const ADMIN_SB_URL = 'https://nrrtxyvmjnvkxgoiirat.supabase.co';
+const ADMIN_SB_KEY = 'sb_publishable_h5Y6gPyeWW3qHcVlaJO48Q_T9BAz34p';
 
 function buildQuoteMessage(form){
   const title = form.dataset.title || 'Solicitud de cotización';
@@ -59,6 +61,25 @@ document.querySelectorAll('.quote-form').forEach(form => {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
     }).catch(() => {});
+
+    const empCodigo = /divina\s*pastora/i.test(title) ? 'DP' : /vero\s*caff/i.test(title) ? 'VC' : null;
+    if (empCodigo) {
+      const val = sel => { const el = form.querySelector(sel); return el && el.value ? el.value.trim() : null; };
+      fetch(`${ADMIN_SB_URL}/rest/v1/rpc/registrar_cotizacion_web`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ADMIN_SB_KEY, Authorization: `Bearer ${ADMIN_SB_KEY}` },
+        body: JSON.stringify({
+          p_empresa_codigo: empCodigo,
+          p_origen: title,
+          p_nombre: val('[name="empresa"], [name="nombre"]'),
+          p_telefono: val('input[type="tel"]'),
+          p_correo: val('input[type="email"]'),
+          p_mensaje: message,
+          p_pagina: location.pathname.split('/').pop() || 'index.html'
+        }),
+        keepalive: true
+      }).catch(() => {});
+    }
     form.dispatchEvent(new CustomEvent('quote:sent'));
   });
 });
